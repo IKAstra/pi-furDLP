@@ -1,0 +1,172 @@
+{
+  "name": "demo",
+  "settings": {
+    "layer_height_mm": 0.05,
+    "bottom_layers": 8,
+    "bottom_exposure_s": 5.0,
+    "exposure_s": 6.0,
+    "resolution_x": 1920,
+    "resolution_y": 1080,
+    "build_width_mm": 50.0,
+    "build_depth_mm": 50.0,
+    "build_height_mm": 200.0,
+    "lift_mm": 5.0,
+    "lift_speed_mm_min": 65.0,
+    "retract_speed_mm_min": 150.0,
+    "settle_s": 3.0,
+    "post_exposure_s": 1.0,
+    "mirror_x": false,
+    "mirror_y": false,
+    "scale": 1.0,
+    "rotation_x_deg": 0.0,
+    "rotation_y_deg": 0.0,
+    "rotation_z_deg": 0.0,
+    "antialias": 1
+  },
+  "layers": [
+    {
+      "index": 1,
+      "image": "layers/000001.png",
+      "z_mm": 0.05,
+      "exposure_s": 5.0
+    },
+    {
+      "index": 2,
+      "image": "layers/000002.png",
+      "z_mm": 0.1,
+      "exposure_s": 5.0
+    },
+    {
+      "index": 3,
+      "image": "layers/000003.png",
+      "z_mm": 0.15,
+      "exposure_s": 5.0
+    },
+    {
+      "index": 4,
+      "image": "layers/000004.png",
+      "z_mm": 0.2,
+      "exposure_s": 5.0
+    },
+    {
+      "index": 5,
+      "image": "layers/000005.png",
+      "z_mm": 0.25,
+      "exposure_s": 5.0
+    },
+    {
+      "index": 6,
+      "image": "layers/000006.png",
+      "z_mm": 0.3,
+      "exposure_s": 5.0
+    },
+    {
+      "index": 7,
+      "image": "layers/000007.png",
+      "z_mm": 0.35,
+      "exposure_s": 5.0
+    },
+    {
+      "index": 8,
+      "image": "layers/000008.png",
+      "z_mm": 0.4,
+      "exposure_s": 5.0
+    },
+    {
+      "index": 9,
+      "image": "layers/000009.png",
+      "z_mm": 0.45,
+      "exposure_s": 6.0
+    },
+    {
+      "index": 10,
+      "image": "layers/000010.png",
+      "z_mm": 0.5,
+      "exposure_s": 6.0
+    },
+    {
+      "index": 11,
+      "image": "layers/000011.png",
+      "z_mm": 0.55,
+      "exposure_s": 6.0
+    },
+    {
+      "index": 12,
+      "image": "layers/000012.png",
+      "z_mm": 0.6,
+      "exposure_s": 6.0
+    },
+    {
+      "index": 13,
+      "image": "layers/000013.png",
+      "z_mm": 0.65,
+      "exposure_s": 6.0
+    },
+    {
+      "index": 14,
+      "image": "layers/000014.png",
+      "z_mm": 0.7,
+      "exposure_s": 6.0
+    },
+    {
+      "index": 15,
+      "image": "layers/000015.png",
+      "z_mm": 0.75,
+      "exposure_s": 6.0
+    },
+    {
+      "index": 16,
+      "image": "layers/000016.png",
+      "z_mm": 0.8,
+      "exposure_s": 6.0
+    },
+    {
+      "index": 17,
+      "image": "layers/000017.png",
+      "z_mm": 0.85,
+      "exposure_s": 6.0
+    },
+    {
+      "index": 18,
+      "image": "layers/000018.png",
+      "z_mm": 0.9,
+      "exposure_s": 6.0
+    },
+    {
+      "index": 19,
+      "image": "layers/000019.png",
+      "z_mm": 0.95,
+      "exposure_s": 6.0
+    },
+    {
+      "index": 20,
+      "image": "layers/000020.png",
+      "z_mm": 1.0,
+      "exposure_s": 6.0
+    }
+  ],
+  "source": "demo.stl",
+  "schema_version": 1,
+  "image_sha256": {
+    "layers/000001.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000002.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000003.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000004.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000005.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000006.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000007.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000008.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000009.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000010.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000011.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000012.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000013.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000014.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000015.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000016.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000017.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000018.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000019.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d",
+    "layers/000020.png": "bcbf26272bfeea3d9ffe68f054819db2cd4f7d7fca7a2bcd13f037d20b22100d"
+  }
+}

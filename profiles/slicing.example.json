@@ -1,0 +1,23 @@
+{
+  "layer_height_mm": 0.05,
+  "bottom_layers": 8,
+  "bottom_exposure_s": 5.0,
+  "exposure_s": 6.0,
+  "resolution_x": 1920,
+  "resolution_y": 1080,
+  "build_width_mm": 50.0,
+  "build_depth_mm": 50.0,
+  "build_height_mm": 200.0,
+  "lift_mm": 5.0,
+  "lift_speed_mm_min": 65.0,
+  "retract_speed_mm_min": 150.0,
+  "settle_s": 3.0,
+  "post_exposure_s": 1.0,
+  "mirror_x": false,
+  "mirror_y": false,
+  "scale": 1.0,
+  "rotation_x_deg": 0.0,
+  "rotation_y_deg": 0.0,
+  "rotation_z_deg": 0.0,
+  "antialias": 1
+}

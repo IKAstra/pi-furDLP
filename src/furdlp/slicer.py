@@ -1,12 +1,13 @@
 """Millimeter mesh slicing with explicit geometry checks and atomic job output.
 
-Prepared, closed STL meshes are supported. This module does not add supports,
+Prepared, closed STL/OBJ meshes are supported. This module does not add supports,
 repair intersecting solids, or hollow models. Raster samples are taken at pixel
 centers; antialiasing averages 2 x 2 or 4 x 4 subpixels without ringing.
 """
 
 from __future__ import annotations
 
+import io
 import math
 from pathlib import Path
 import shutil
@@ -16,7 +17,7 @@ from typing import Callable
 import numpy as np
 from PIL import Image
 import shapely
-from shapely.geometry import MultiLineString, MultiPolygon, Polygon
+from shapely.geometry import MultiPolygon, Polygon
 import trimesh
 
 from .job import write_job
@@ -111,14 +112,37 @@ def _validate_volume(mesh: trimesh.Trimesh, settings: SliceSettings) -> int:
     return count
 
 
-def _section_geometry(mesh: trimesh.Trimesh, z: float) -> MultiPolygon:
+class _ActiveFaces:
+    """Sweep increasing Z. Visit each triangle's entrance and exit only once."""
+
+    def __init__(self, mesh):
+        heights = np.asarray(mesh.vertices)[np.asarray(mesh.faces), 2]
+        self.low = heights.min(axis=1)
+        self.high = heights.max(axis=1)
+        self.enter = self.low.argsort()
+        self.leave = self.high.argsort()
+        self.first = self.last = 0
+        self.alive = set()
+
+    def advance(self, z):
+        eps = trimesh.constants.tol.merge
+        end = np.searchsorted(self.low, z + eps, side="right", sorter=self.enter)
+        start = np.searchsorted(self.high, z - eps, side="left", sorter=self.leave)
+        self.alive.update(self.enter[self.last:end])
+        self.alive.difference_update(self.leave[self.first:start])
+        self.first, self.last = start, end
+        return np.sort(np.fromiter(self.alive, dtype=np.int64))
+
+
+def _section_geometry(mesh: trimesh.Trimesh, z: float, faces=None) -> MultiPolygon:
     """Join section edges and apply even/odd nesting to preserve holes/islands.
 
     Contours may be nested or disjoint. Crossing/touching contours are rejected
     instead of guessing how overlapping shells should become printable solids.
     """
     segments = trimesh.intersections.mesh_plane(
-        mesh, plane_normal=[0, 0, 1], plane_origin=[0, 0, z]
+        mesh, plane_normal=[0, 0, 1], plane_origin=[0, 0, z],
+        local_faces=faces, cached_dots=np.asarray(mesh.vertices)[:, 2] - z
     )
     if len(segments) == 0:
         return MultiPolygon()
@@ -128,7 +152,7 @@ def _section_geometry(mesh: trimesh.Trimesh, z: float) -> MultiPolygon:
     segments = segments[np.any(segments[:, 0] != segments[:, 1], axis=1)]
     if not len(segments):
         return MultiPolygon()
-    merged = shapely.line_merge(MultiLineString(segments.tolist()))
+    merged = shapely.line_merge(shapely.multilinestrings(segments))
     lines = [merged] if merged.geom_type == "LineString" else list(merged.geoms)
     rings: list[Polygon] = []
     for line in lines:
@@ -167,31 +191,73 @@ def _section_geometry(mesh: trimesh.Trimesh, z: float) -> MultiPolygon:
     return result
 
 
+def _scan_rows(geometry, settings, pixels, cancelled):
+    """Intersect only edges that cross a row, then fill open intervals.
+
+    Use half-open Y intervals to count shared vertices exactly once. Recheck
+    ambiguous pixel centers with GEOS for the same boundary convention as v2.
+    """
+    height, width = pixels.shape
+    half_w, half_h = settings.build_width_mm/2, settings.build_depth_mm/2
+    dx, dy = settings.build_width_mm/width, settings.build_depth_mm/height
+    xs = (np.arange(width) + 0.5) * dx - half_w
+    ys = half_h - (np.arange(height) + 0.5) * dy
+    rings = shapely.get_rings(shapely.get_parts(geometry))
+    xy, ids = shapely.get_coordinates(rings, return_index=True)
+    edges = np.flatnonzero(ids[1:] == ids[:-1])
+    x0, y0 = xy[edges].T
+    x1, y1 = xy[edges+1].T
+    first = np.searchsorted(-ys, -np.maximum(y0, y1))
+    last = np.searchsorted(-ys, -np.minimum(y0, y1))
+    counts = last-first
+    shapely.prepare(geometry)
+
+    def reference(rows):
+        for block in range(0, len(rows), 128):
+            _check_cancel(cancelled)
+            sub = rows[block:block+128]
+            pixels[sub] = shapely.contains_xy(geometry, xs[None, :], ys[sub, None]) * 255
+
+    total = counts.sum()
+    if total > 1_000_000:
+        # Pathological meshes must not expand to a huge intersection table.
+        reference(np.arange(height))
+        return
+    if total:
+        idx = np.repeat(np.arange(len(counts)), counts)
+        rows = np.arange(total) + np.repeat(first + counts - counts.cumsum(), counts)
+        t = (ys[rows]-y0[idx]) / (y1[idx]-y0[idx])
+        cuts = x0[idx] + (x1[idx]-x0[idx])*t
+        order = np.lexsort((cuts, rows))
+        rows, cuts = rows[order], cuts[order]
+        if total % 2 or np.any(rows[::2] != rows[1::2]):
+            raise ValueError("截面扫描线交点未配对，请修复网格")
+        cols = np.searchsorted(xs, cuts)
+        for i, (row, left, right) in enumerate(zip(rows[::2], cols[::2], cols[1::2])):
+            if i % 1024 == 0:
+                _check_cancel(cancelled)
+            pixels[row, left:right] = 255
+        # Re-test the nearest sample to every edge, including tangencies.
+        nearest = np.clip(np.rint((cuts+half_w)/dx-.5).astype(np.int64), 0, width-1)
+        close = np.abs(xs[nearest]-cuts) <= dx*1e-5
+        if np.any(close):
+            r, c = rows[close], nearest[close]
+            pixels[r, c] = shapely.contains_xy(geometry, xs[c], ys[r]) * 255
+    # At horizontal edges an entire run, not only its endpoints, is boundary.
+    vertices = np.clip(np.rint((half_h-y0)/dy-.5).astype(np.int64), 0, height-1)
+    reference(np.unique(vertices[np.abs(ys[vertices]-y0) <= dy*1e-5]))
+
+
 def _rasterize(
     geometry: MultiPolygon,
     settings: SliceSettings,
     cancelled: Callable[[], bool] | None,
 ) -> Image.Image:
-    """Vectorized pixel-center sampling, in bounded row blocks."""
     factor = settings.antialias
     width, height = settings.resolution_x * factor, settings.resolution_y * factor
     pixels = np.zeros((height, width), dtype=np.uint8)
     if not geometry.is_empty:
-        shapely.prepare(geometry)
-        step_x = settings.build_width_mm / width
-        step_y = settings.build_depth_mm / height
-        min_x, min_y, max_x, max_y = geometry.bounds
-        left = max(0, math.floor((min_x + settings.build_width_mm / 2) / step_x))
-        right = min(width, math.ceil((max_x + settings.build_width_mm / 2) / step_x))
-        top = max(0, math.floor((settings.build_depth_mm / 2 - max_y) / step_y))
-        bottom = min(height, math.ceil((settings.build_depth_mm / 2 - min_y) / step_y))
-        xs = (np.arange(left, right) + 0.5) * step_x - settings.build_width_mm / 2
-        for row in range(top, bottom, 128):
-            _check_cancel(cancelled)
-            end = min(row + 128, bottom)
-            ys = settings.build_depth_mm / 2 - (np.arange(row, end) + 0.5) * step_y
-            mask = shapely.contains_xy(geometry, xs[None, :], ys[:, None])
-            pixels[row:end, left:right] = mask.astype(np.uint8) * 255
+        _scan_rows(geometry, settings, pixels, cancelled)
     result = Image.fromarray(pixels)
     if factor > 1:
         result = result.resize(
@@ -246,6 +312,8 @@ def slice_model(
         vertex_heights = np.unique(mesh.vertices[:, 2])
         if progress:
             progress(0, total)
+        last_section = None
+        sweep = _ActiveFaces(mesh)
         for index in range(1, total + 1):
             _check_cancel(cancelled)
             low = (index - 1) * settings.layer_height_mm
@@ -254,12 +322,21 @@ def slice_model(
             if np.any(np.abs(vertex_heights - sample_z) < 1e-7):
                 sample_z += min((high - low) * 1e-4, 1e-5)
             try:
-                geometry = _section_geometry(mesh, sample_z)
+                geometry = _section_geometry(mesh, sample_z, sweep.advance(sample_z))
             except ValueError as exc:
                 raise ValueError(f"第 {index} 层（采样高度 {sample_z:.6f} mm）：{exc}") from exc
-            bitmap = _rasterize(geometry, settings, cancelled)
+            # Identical vertical walls often intersect a different point on
+            # each triangle diagonal. Discard only exactly collinear vertices.
+            # Cache a single encoded image, never alias files on disk.
+            key = geometry.simplify(0).normalize().wkb
+            if key != last_section:
+                bitmap = _rasterize(geometry, settings, cancelled)
+                buffer = io.BytesIO()
+                bitmap.save(buffer, format="PNG", compress_level=3)
+                png = buffer.getvalue()
+                last_section = key
             relative_image = f"layers/{index:06d}.png"
-            bitmap.save(temporary / relative_image, format="PNG")
+            (temporary / relative_image).write_bytes(png)
             layers.append(Layer(
                 index=index,
                 image=relative_image,

@@ -1,0 +1,14 @@
+{
+  "name": "furdlp-studio",
+  "version": "3.0.0-alpha.1",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "build": "node build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "three": "0.180.0"
+  }
+}

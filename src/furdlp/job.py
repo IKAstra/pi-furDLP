@@ -79,7 +79,12 @@ def write_job(job: PrintJob, directory: Path) -> None:
     (directory / "job.json").write_text(json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
 
 
-def load_job_snapshot(directory, verify_images: bool = True) -> tuple[PrintJob, dict[str, str]]:
+def load_job_snapshot(directory, verify_images: bool = True, cancelled=None) -> tuple[PrintJob, dict[str, str]]:
+    def check_cancel():
+        if cancelled and cancelled():
+            raise InterruptedError("已取消任务校验")
+
+    check_cancel()
     directory = job_directory(directory)
     manifest_path = image_path(directory, "job.json")
     if manifest_path.stat().st_size > 64_000_000:
@@ -102,6 +107,7 @@ def load_job_snapshot(directory, verify_images: bool = True) -> tuple[PrintJob, 
         if not isinstance(hashes, dict) or set(hashes) != {layer.image for layer in layers}:
             raise ValueError("图片校验表不完整")
         for layer in layers:
+            check_cancel()
             expected = hashes[layer.image]
             if not isinstance(expected, str) or len(expected) != 64 or any(ch not in "0123456789abcdef" for ch in expected):
                 raise ValueError("图片校验码不合法")
@@ -110,6 +116,7 @@ def load_job_snapshot(directory, verify_images: bool = True) -> tuple[PrintJob, 
                 raise ValueError(f"缺少图片：{layer.image}")
             if verify_images and _image_hash(path, settings) != expected:
                 raise ValueError(f"图片校验失败：{layer.image}")
+        check_cancel()
         if image_path(directory, "run.gcode").read_text(encoding="utf-8-sig") != generate_gcode(job):
             raise ValueError("G-code 与任务清单不一致，请重新导出任务，不要单独改 G-code")
         return job, dict(hashes)
@@ -119,3 +126,32 @@ def load_job_snapshot(directory, verify_images: bool = True) -> tuple[PrintJob, 
 
 def load_job(directory, verify_images: bool = True) -> PrintJob:
     return load_job_snapshot(directory, verify_images)[0]
+
+
+class DirectorySource:
+    def __init__(self, path, cancelled=None):
+        self.root = job_directory(path)
+        self.job, self.hashes = load_job_snapshot(self.root, cancelled=cancelled)
+
+    def frame(self, layer):
+        return verified_frame(self.root, layer, self.job.settings, self.hashes[layer.image])
+
+
+def open_source(path, cancelled=None):
+    if Path(path).suffix.lower() == ".fdp" and not Path(path).is_dir():
+        from .card import CardSource
+        return CardSource(path, cancelled)
+    return DirectorySource(path, cancelled)
+
+
+def fingerprint(source):
+    """Bind the preview to the exact immutable job and all preflighted layers."""
+    key = hashlib.sha256(repr(source.job).encode("utf-8"))
+    if isinstance(source, DirectorySource):
+        for layer in source.job.layers:
+            key.update(bytes.fromhex(source.hashes[layer.image]))
+    else:
+        for _, meta, digest in source.records:
+            key.update(meta)
+            key.update(digest)
+    return key.hexdigest()

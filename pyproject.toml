@@ -4,26 +4,27 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "furdlp"
-version = "2.0.0"
+version = "3.0.0a1"
 description = "Readable DLP slicing and Raspberry Pi print control"
 authors = [{name = "IKAstra"}, {name = "OpenAI Codex"}]
 requires-python = ">=3.11"
-dependencies = ["Pillow>=10,<13"]
+dependencies = ["Pillow>=10,<13", "numpy>=1.26,<3"]
 
 [project.urls]
 Repository = "https://github.com/IKAstra/pi-furDLP"
 Issues = "https://github.com/IKAstra/pi-furDLP/issues"
 
 [project.optional-dependencies]
-slicer = ["numpy>=1.26,<3", "trimesh>=4.0,<6", "shapely>=2,<3"]
+slicer = ["trimesh>=4.0,<6", "shapely>=2,<3"]
 pi = ["pygame>=2.5,<3", "smbus2>=0.4,<1", "pigpio>=1.78,<2"]
+pi5 = ["pygame>=2.5,<3", "smbus2>=0.4,<1", "gpiod>=2.2,<3"]
 dev = ["pytest>=8,<10", "pyinstaller>=6,<7"]
 
 [project.scripts]
 furdlp = "furdlp.cli:main"
 
 [project.gui-scripts]
-furdlp-studio = "furdlp.gui:launch"
+furdlp-studio = "furdlp.studio_entry:launch"
 
 [tool.setuptools.packages.find]
 where = ["src"]

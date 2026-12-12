@@ -9,3 +9,8 @@ output/
 *.spec
 upstream/
 inspection/
+node_modules/
+*.so
+*.jsonl
+profiles/*.local.json
+.venv-pi5/

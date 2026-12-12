@@ -1,0 +1,55 @@
+part,view,u_from_left_mm,v_from_bottom_mm,pilot_or_clearance_dia_mm,operation
+01_fixed,face,9.0,21.0,4.5,M5x0.5
+01_fixed,face,44.0,21.0,4.5,M5x0.5
+01_fixed,face,26.5,85.0,4.5,M5x0.5
+01_fixed,face,9.0,38.0,4.5,CLEAR_M4
+01_fixed,face,44.0,38.0,4.5,CLEAR_M4
+01_fixed,face,26.5,68.0,4.5,CLEAR_M4
+01_fixed,right_edge_YZ,15.0,5.0,3.3,M4 pilot depth 12
+01_fixed,right_edge_YZ,53.0,5.0,3.3,M4 pilot depth 12
+01_fixed,right_edge_YZ,91.0,5.0,3.3,M4 pilot depth 12
+02_floating,face,9.0,38.0,3.3,M4
+02_floating,face,44.0,38.0,3.3,M4
+02_floating,face,26.5,68.0,3.3,M4
+02_floating,face,20.0,9.0,4.5,CLEAR_M4
+02_floating,face,20.0,97.0,4.5,CLEAR_M4
+03_tray,face,19.0,24.0,4.5,CLEAR_M4
+03_tray,face,103.0,24.0,4.5,CLEAR_M4
+03_tray,face,19.0,82.0,4.5,CLEAR_M4
+03_tray,face,103.0,82.0,4.5,CLEAR_M4
+03_tray,face,117.0,9.0,4.5,CLEAR_M4
+03_tray,face,117.0,97.0,4.5,CLEAR_M4
+04_face,face,8.0,17.0,3.3,M4_BLIND_6_BACK
+04_face,face,92.0,17.0,3.3,M4_BLIND_6_BACK
+04_face,face,8.0,75.0,3.3,M4_BLIND_6_BACK
+04_face,face,92.0,75.0,3.3,M4_BLIND_6_BACK
+05_switch,face,8.0,18.0,3.4,CLEAR_M3
+05_switch,face,22.0,18.0,3.4,CLEAR_M3
+05_switch,face,76.0,9.0,6.6,"vertical slot, overall 13"
+05_switch,face,76.0,27.0,6.6,"vertical slot, overall 13"
+06_spacer,face,14.0,9.0,6.6,"vertical slot, overall 13"
+06_spacer,face,14.0,27.0,6.6,"vertical slot, overall 13"
+07_flag,face,4.0,5.0,3.4,CLEAR_M3
+07_flag,face,16.0,5.0,3.4,CLEAR_M3
+08_carriage,face,5.5,47.0,4.5,CLEAR_M4
+08_carriage,face,43.5,47.0,4.5,CLEAR_M4
+08_carriage,face,81.5,47.0,4.5,CLEAR_M4
+10_focus_base,face,60.0,52.0,76,LENS_CLEARANCE
+10_focus_base,face,10.0,15.0,4.5,M5x0.5
+10_focus_base,face,110.0,15.0,4.5,M5x0.5
+10_focus_base,face,60.0,109.0,4.5,M5x0.5
+10_focus_base,face,10.0,32.0,4.5,CLEAR_M4
+10_focus_base,face,110.0,32.0,4.5,CLEAR_M4
+10_focus_base,face,60.0,120.0,4.5,CLEAR_M4
+10_focus_base,rear_edge_XZ,27.0,4.0,3.3,M4 pilot depth 12
+10_focus_base,rear_edge_XZ,44.0,4.0,3.3,M4 pilot depth 12
+10_focus_base,rear_edge_XZ,76.0,4.0,3.3,M4 pilot depth 12
+10_focus_base,rear_edge_XZ,93.0,4.0,3.3,M4 pilot depth 12
+11_focus_carrier,face,58.0,50.0,76,LENS_CLEARANCE
+11_focus_carrier,face,8.0,30.0,3.3,M4_BLIND_6_BACK
+11_focus_carrier,face,108.0,30.0,3.3,M4_BLIND_6_BACK
+11_focus_carrier,face,58.0,118.0,3.3,M4_BLIND_6_BACK
+12_focus_back,face,9.0,4.0,4.5,CLEAR_M4
+12_focus_back,face,26.0,4.0,4.5,CLEAR_M4
+12_focus_back,face,58.0,4.0,4.5,CLEAR_M4
+12_focus_back,face,75.0,4.0,4.5,CLEAR_M4

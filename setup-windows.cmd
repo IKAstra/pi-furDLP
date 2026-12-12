@@ -14,5 +14,5 @@ if errorlevel 1 (
   pause
   exit /b 1
 )
-echo Ready. Open launch-studio.cmd.
+echo Ready. Open launch-classic.cmd or launch-panel-demo.cmd.
 pause

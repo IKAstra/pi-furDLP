@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; worker-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>FurDLP Studio · 05</title>
+<style>/*THEME*/</style>
+</head>
+<body data-page="demo">
+<header class="appbar">
+  <div class="brand">
+    <svg viewBox="0 0 36 39" width="34" height="38" aria-hidden="true">
+      <path fill="#ff8346" d="M1 9 18 0l17 9-17 9zM1 14l17 9 17-9v6l-17 9-17-9z"/>
+      <path fill="#e9edf3" d="M1 25l17 9 9-5v6l-9 4-17-9z"/>
+    </svg><b>FurDLP</b><small>STUDIO</small>
+  </div>
+  <nav id="tabs" aria-label="工作台">
+    <button data-page="slice"><i data-icon="layers"></i>模型切片</button>
+    <button data-page="demo" class="active"><i data-icon="cube"></i>整机演示</button>
+    <button data-page="level"><i data-icon="tune"></i>机械校准</button>
+  </nav>
+  <div class="app-actions">
+    <span class="network"><i></i>离线运行</span>
+    <button id="recipe" title="保存与载入工艺" hidden>工艺</button>
+    <button id="open"><i data-icon="folder"></i>导入<span class="long">文件</span></button>
+    <button class="icon-btn" id="info" title="使用说明" aria-label="使用说明"><i data-icon="help"></i></button>
+  </div>
+</header>
+<main>
+<section class="center">
+  <div id="viewport">
+    <div id="annotations"></div>
+    <div class="caption">
+      <div id="eyebrow">FURDLP &nbsp; / &nbsp; 05</div>
+      <h1 id="scene-title">顶投下沉式 DLP</h1>
+      <div id="scene-sub">4040 铝型材 &nbsp;·&nbsp; 单轴成型</div>
+    </div>
+    <div class="cameras" id="cameras"></div>
+    <div class="tools">
+      <button id="reset-view" title="复位视角" aria-label="复位视角"><i data-icon="home"></i></button>
+      <button id="labels" class="active" title="部件标注" aria-label="部件标注"><i data-icon="label"></i></button>
+      <button id="section" hidden title="截面模式" aria-label="截面模式"><i data-icon="cut"></i></button>
+      <button id="rotate" title="环绕观察" aria-label="环绕观察"><i data-icon="orbit"></i></button>
+      <button id="expand" title="全屏展示" aria-label="全屏展示"><i data-icon="expand"></i></button>
+    </div>
+    <canvas id="axis" width="180" height="180" aria-hidden="true"></canvas>
+    <div id="view-hint"><i data-icon="mouse"></i>拖动旋转<span>·</span>滚轮缩放<span>·</span>右键平移</div>
+    <div id="sim-note">结构示意 · 无硬件输出</div>
+    <div id="fallback" hidden>当前环境不支持 WebGL 2，可继续检查切片图案和导出任务。</div>
+    <div id="fault" hidden>
+      <i data-icon="stop"></i><strong>模拟互锁断开</strong>
+      <p>光源已关，运动停止。复位后从第一层重新演示。</p>
+      <button class="primary" id="clear-fault">复位演示</button>
+    </div>
+    <div id="boot"><div class="spinner"></div><span>准备模型与切片引擎…</span></div>
+  </div>
+  <section id="story" hidden>
+    <div class="story-tag"><b id="story-num">01</b><span>/ 08</span></div>
+    <div class="story-copy"><h2 id="story-title"></h2><p id="story-desc"></p></div>
+    <div class="story-controls">
+      <button id="story-prev" aria-label="上一章" title="上一章"><i data-icon="left"></i></button>
+      <button id="story-play" aria-label="讲解播放暂停" title="讲解播放暂停"></button>
+      <button id="story-next" aria-label="下一章" title="下一章"><i data-icon="right"></i></button>
+      <button id="story-close" aria-label="退出讲解" title="退出讲解 Esc"><i data-icon="x"></i></button>
+    </div>
+    <div id="story-progress"><i></i></div>
+  </section>
+  <section id="timeline">
+    <div class="phase-wrap">
+      <span class="phase-caption">本层周期</span>
+      <div id="phases" class="phases"></div>
+    </div>
+    <div class="transport">
+      <button id="restart" class="icon-btn" title="从头开始" aria-label="从头开始"><i data-icon="restart"></i></button>
+      <button id="play" class="play" title="播放 / 暂停" aria-label="播放 / 暂停"><i data-icon="play"></i></button>
+      <div class="clock"><b id="elapsed">00:00:00</b><span>/</span><span id="total">00:00:00</span></div>
+      <input id="time" type="range" min="0" max="10000" value="0" aria-label="演示进度">
+      <select id="speed" aria-label="播放速度"><option>1×</option><option>2×</option><option>5×</option><option selected>10×</option><option>20×</option><option>60×</option><option>120×</option></select>
+      <button id="tour" class="flat" title="自动讲解整机与切片流程" aria-label="自动讲解"><i data-icon="camera"></i>一键讲解</button>
+    </div>
+  </section>
+  <div id="object-actions" hidden>
+    <button id="example"><i data-icon="cube"></i>载入叶轮样件</button>
+    <button id="save-model"><i data-icon="download"></i>导出 STL</button>
+    <button id="fit"><i data-icon="fit"></i>适配幅面</button>
+    <button id="demo-link" class="primary">预演任务<i data-icon="arrow"></i></button>
+  </div>
+</section>
+
+<aside>
+  <div id="job">
+    <div class="side-title"><h2 id="mode-title">打印预演</h2><span id="chip">模拟</span></div>
+    <div id="file-row"><i data-icon="file"></i><span id="filename">Helix.stl</span><button id="replace" class="link">更换</button></div>
+    <div id="preview">
+      <canvas width="640" height="360" id="mask"></canvas>
+      <span id="res">1920 × 1080</span>
+      <span id="ratio"></span>
+      <button title="放大曝光图" id="zoom" aria-label="放大曝光图"><i data-icon="expand"></i></button>
+    </div>
+    <div id="layers">
+      <label for="layer" class="layer-count">层 <strong id="layer-now">001</strong><span>/</span><span id="layer-count">144</span></label>
+      <button id="prev" aria-label="上一层"><i data-icon="left"></i></button>
+      <input type="range" min="1" max="144" id="layer" value="1" aria-label="选择层号">
+      <button id="next" aria-label="下一层"><i data-icon="right"></i></button>
+    </div>
+    <div id="metrics">
+      <div class="phase-status">
+        <div><i id="led"></i><h3 id="stage">蓝光曝光</h3></div>
+        <span id="remaining"></span>
+      </div>
+      <div id="phase-bar"><i></i></div>
+      <div class="measure">
+        <div><span>平台下沉</span><b id="z">0.000</b><small>mm</small></div>
+        <div><span>本层曝光</span><b id="duration">0.0</b><small>s</small></div>
+      </div>
+      <dl>
+        <div><dt>层高</dt><dd id="height"></dd></div>
+        <div><dt>成像幅面</dt><dd id="field"></dd></div>
+        <div><dt>控制器</dt><dd>Raspberry Pi 5</dd></div>
+        <div><dt>光机控制</dt><dd>DLPC3439 · I²C</dd></div>
+      </dl>
+    </div>
+    <div id="config" hidden>
+      <div id="model-info"></div>
+      <div id="option-tabs">
+        <button data-form="print" class="active">切片</button>
+        <button data-form="place">摆放</button>
+        <button data-form="motion">运动</button>
+      </div>
+      <div id="form"></div>
+      <div id="readonly" hidden>导入的 FDP 已经切片，这里只读查看。三维外形来自降采样重建，右上角可放大原始曝光图。</div>
+      <p id="problem" hidden></p>
+    </div>
+  </div>
+  <div id="cal" hidden>
+    <div class="side-title"><h2>机械校准</h2><span class="demo-chip">示意</span></div>
+    <div id="cal-tabs">
+      <button data-cal="level" class="active">三点调平</button>
+      <button data-cal="home">回零</button>
+      <button data-cal="optic">光学幅面</button>
+      <button data-cal="focus">四角对焦</button>
+    </div>
+    <section id="levelling">
+      <h3>成型平台</h3>
+      <p>在「测点」视角查看平台 A、B、C。填入相对同一水平基准的读数，高为正。下方换算为干区调节座各螺钉的升降量。</p>
+      <div class="level-field"><label for="pitch">螺距</label><input type="number" id="pitch" step=".05" value=".5" min=".01"><small>mm / 圈</small></div>
+      <div class="level-head"><span>平台测点</span><span>高度 <small>mm</small></span><span>同名调节螺钉</span></div>
+      <div id="level-entries"></div>
+      <div class="spread"><span>最大高度差</span><strong id="spread"></strong></div>
+      <div class="row"><button id="reset-level">清零</button><button id="example-level">示例读数</button></div>
+      <p class="foot">按当前示意图的测点和螺钉位置计算，保持成像中心高度。旋向取决于装配方式。锁紧后复测，并重新确认液面。</p>
+    </section>
+    <section id="homing" hidden>
+      <h3>机械原点与树脂液面</h3>
+      <p>上方开关建立机械参考，平台从该位置向下运行实测偏移量，才到本次打印的 Z = 0。</p>
+      <div class="spread"><span id="home-stage">寻找上开关</span><strong id="home-z"></strong></div>
+      <dl>
+        <div><dt>上方 HOME</dt><dd id="home-input">未触发</dd></div>
+        <div><dt>下限位</dt><dd>未触发</dd></div>
+        <div><dt>快寻 / 慢探</dt><dd>30 / 5 mm/min</dd></div>
+        <div><dt>退让 / 液面偏移</dt><dd>2 / 8 mm</dd></div>
+      </dl>
+      <p class="foot">以上仅为演示数值。改造前可在机身手动确认液面。安装上、下限位并实测偏移后再启用回零。</p>
+    </section>
+    <section id="optics" hidden>
+      <h3>测量实际成像幅面</h3>
+      <p>下载原生分辨率标靶。中心矩形跨度为 1440 × 810 像素，以边线中心为准。在投影平面量得宽和高，反算全幅尺寸。</p>
+      <button id="target"><i data-icon="download"></i>下载 1920 × 1080 标靶</button>
+      <div class="level-field"><label for="measured-x">矩形宽</label><input id="measured-x" type="number" min=".01" step=".01" placeholder="实测"><small>mm</small></div>
+      <div class="level-field"><label for="measured-y">矩形高</label><input id="measured-y" type="number" min=".01" step=".01" placeholder="实测"><small>mm</small></div>
+      <div class="spread"><span>全幅</span><strong id="optical-result">待测量</strong></div>
+      <button id="apply-optics" disabled>应用到切片参数</button>
+      <p class="foot">先将手摇滑台调到最佳焦点，再比较四角清晰度与两条对角线。机身配置需另行核对。仅在遮光与联锁有效的条件下检查光路。</p>
+    </section>
+    <section id="focus" hidden>
+      <h3>光机俯仰与横滚</h3>
+      <p>先填写标靶宽高。按实物四角分别调到最佳焦点，记录手摇滑台相对同一基准的高度，向上为正。</p>
+      <div class="focus-grid">
+        <label>左后 · TL<input id="focus-tl" type="number" step=".01" placeholder="mm"></label>
+        <label>右后 · TR<input id="focus-tr" type="number" step=".01" placeholder="mm"></label>
+        <label>左前 · BL<input id="focus-bl" type="number" step=".01" placeholder="mm"></label>
+        <label>右前 · BR<input id="focus-br" type="number" step=".01" placeholder="mm"></label>
+      </div>
+      <div class="level-field"><label for="focus-pitch">螺距</label><input type="number" id="focus-pitch" step=".05" value=".5" min=".01"><small>mm / 圈</small></div>
+      <dl id="tilt-values">
+        <div><dt>手摇基准高度</dt><dd id="focus-mean">—</dd></div>
+        <div><dt>F1 · 左前</dt><dd id="focus-a">—</dd></div>
+        <div><dt>F2 · 右前</dt><dd id="focus-b">—</dd></div>
+        <div><dt>F3 · 后中</dt><dd id="focus-c">—</dd></div>
+        <div><dt>四角拟合残差</dt><dd id="focus-residual">—</dd></div>
+      </dl>
+      <div class="row"><button id="to-target">填写标靶宽高</button><button id="focus-try">示例读数</button></div>
+      <p class="foot">先排除镜像，按实物方向辨认四角。三点只能修正平面倾斜。切断光源后小量调整，再复测。</p>
+    </section>
+  </div>
+  <footer class="side-actions">
+    <button class="end" id="interlock"><i data-icon="stop"></i>模拟开盖停机</button>
+    <button id="edit"><i data-icon="tune"></i>调整参数</button>
+    <button id="export" class="primary" hidden><i data-icon="download"></i>切片并导出 FDP</button>
+    <button id="back" hidden>返回整机演示<i data-icon="arrow"></i></button>
+  </footer>
+</aside>
+</main>
+
+<input type="file" id="file" accept=".stl,.obj,.fdp,.FDP" hidden>
+<div role="status" id="toast" hidden></div>
+<div id="progress" hidden><strong id="progress-label"></strong><progress max="1" value="0"></progress><button id="cancel">取消</button></div>
+<dialog id="pad" aria-label="数字键盘">
+  <header><h3>数值</h3><output></output></header>
+  <div class="digits"></div>
+  <div class="pad-actions"><button id="pad-cancel">取消</button><button id="pad-apply" class="primary">确定</button></div>
+</dialog>
+<dialog id="recipes" aria-labelledby="recipe-heading">
+  <button id="recipe-close" class="icon-btn" aria-label="关闭工艺"><i data-icon="x"></i></button>
+  <h2 id="recipe-heading">切片工艺</h2>
+  <p id="recipe-current"></p>
+  <div class="row"><button id="recipe-pin" class="primary">设为本机常用</button><button id="recipe-use">载入常用</button></div>
+  <p>常用工艺保存在当前浏览器，不含模型缩放和角度。从机身菜单进入切片时自动使用。备份请导出文件。</p>
+  <div class="row"><button id="recipe-out">导出 JSON</button><button id="recipe-in">读取 JSON</button></div>
+  <p>工艺文件与桌面版共用参数，含模型摆放。读取已标定的 Pi 5 机器配置时，只提取成像宽高和可用行程。</p>
+  <div class="row"><button class="link" id="recipe-reset">恢复示例参数</button><button class="link" id="recipe-forget">移除常用</button></div>
+  <input type="file" id="recipe-file" accept=".json" hidden>
+  <output id="recipe-note" role="status"></output>
+</dialog>
+<dialog id="pop">
+  <button id="close" class="icon-btn" aria-label="关闭"><i data-icon="x"></i></button>
+  <div id="guide">
+    <small>FURDLP STUDIO 05</small>
+    <h2>本地切片，机身打印</h2>
+    <p>拖入以毫米为单位的封闭 STL / OBJ，检查尺寸、层高、曝光与运动，导出 FDP。在树莓派 5 的机身面板从下载目录或 U 盘选择任务。也可以拖入已有 FDP 查看图案。</p>
+    <p>按空格播放或暂停，左右方向键逐层查看。时间轴按速度与示例加速度 5 mm/s² 估算，含 0.1 秒稳帧。点击工序可单独查看该阶段。开盖演示会关光并停止运动。</p>
+    <p>3D 结构与螺距用于示意。界面无网络或硬件接口。成像宽高、液面偏移、方向与曝光参数需要实测。模型须自行完成支撑与网格修复。</p>
+    <p>本地渲染使用 Three.js · MIT。程序与任务都保留在当前设备。</p>
+  </div>
+  <div id="full-mask" hidden>
+    <h2>原始曝光图 <small id="mask-title"></small></h2>
+    <canvas width="1920" height="1080" id="raw-canvas"></canvas>
+    <button id="save-png"><i data-icon="download"></i>保存本层 PNG</button>
+  </div>
+</dialog>
+<script id="engine" type="text/plain">/*WORKER*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

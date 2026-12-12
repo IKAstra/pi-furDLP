@@ -1,0 +1,14 @@
+{
+  "name": "仅仿真 · 400 步/mm、50 × 50 mm 与 90 mm 行程均是假设",
+  "backend": "pi5-rp1",
+  "hardware_confirmed": false,
+  "steps_per_mm": 400,
+  "build_width_mm": 50,
+  "build_depth_mm": 50,
+  "max_z_mm": 90,
+  "max_speed_mm_min": 150,
+  "acceleration_mm_s2": 5,
+  "enable_gpio": null,
+  "blue_current": null,
+  "frame_settle_s": 0.1
+}

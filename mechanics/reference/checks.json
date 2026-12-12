@@ -1,0 +1,48 @@
+{
+  "units": "mm",
+  "status": "illustrative geometry only",
+  "step_solids": 78,
+  "internal_pairs": 1882,
+  "moving_to_fixed_pairs": 15694,
+  "sampled_platform_depths": [
+    -8,
+    0,
+    7.5,
+    15.0,
+    22.5,
+    30.0,
+    37.5,
+    45.0,
+    52.5,
+    60.0,
+    67.5,
+    75.0,
+    82.5,
+    90
+  ],
+  "nominal_gaps": {
+    "vat_side_x_each": 15.5,
+    "vat_side_y_each": 11.5,
+    "tray_to_vat_floor_at_lower_switch": 17,
+    "dry_mount_to_rim_at_lower_switch": 34.0,
+    "beam_to_yoke_conservative_x": 11.0,
+    "rod_to_plate_x": 1.0,
+    "yoke_gap": 7,
+    "lens_mount_radial": 4.0,
+    "focus_tilt_gap": 5.0,
+    "focus_head_to_yoke_at_home": 6.5,
+    "Z_shoe_to_top_cap_at_home": 13.5
+  },
+  "positive_volume_intersections": [],
+  "excluded": [
+    "purchased part internals",
+    "cables",
+    "screw heads not modelled",
+    "tolerances",
+    "tilt range",
+    "manual focus travel",
+    "deflection",
+    "switch overtravel",
+    "braking distance"
+  ]
+}

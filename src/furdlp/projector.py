@@ -52,6 +52,10 @@ class DlpProjector:
             if type(current) is not int or not 0 <= current <= 1023:
                 raise ValueError("必须先配置经过验证的光源电流码")
             self._write(0x54, [0, 0, 0, 0, current & 255, current >> 8])
+            if p.led_readback:
+                actual = self.bus.read_i2c_block_data(p.i2c_address, 0x55, 6)
+                if actual != [0, 0, 0, 0, current & 255, current >> 8]:
+                    raise RuntimeError("光源电流设置读回不符")
             self._write(0x1A, [0])  # Undo any frozen frame from older utilities.
             self._write(0x16, [0])  # Allow HDMI through, LEDs still off.
             status = self._read_status()
@@ -69,10 +73,18 @@ class DlpProjector:
         if not self.ready:
             raise RuntimeError("光机尚未初始化")
         self._write(0x52, [4])
+        self._verify_led(4)
+
+    def _verify_led(self, expected):
+        if self.profile.led_readback:
+            actual = self.bus.read_i2c_block_data(self.profile.i2c_address, 0x53, 1)
+            if len(actual) != 1 or actual[0] & 7 != expected:
+                raise RuntimeError("光源使能状态读回不符")
 
     def off(self):
         if self.bus is not None:
             self._write(0x52, [0])
+            self._verify_led(0)
 
     def close(self):
         if self.bus is None:

@@ -7,8 +7,12 @@ import tempfile
 import time
 
 
-def studio_self_test(model: Path, report: Path):
+def studio_self_test(model: Path, report: Path, studio=None):
     import tkinter as tk
+    from types import SimpleNamespace
+    from .card import export_card
+    from .panel import Panel
+    from .axis import AxisPanel
     from .controller import simulate_job
     from .gui import FurDLPApp
     from .job import load_job
@@ -23,6 +27,14 @@ def studio_self_test(model: Path, report: Path):
             job = slice_model(model, destination, SliceSettings())
             verified = load_job(destination)
             result = simulate_job(destination)
+            card = Path(folder) / "verified.FDP"
+            encoded = export_card(destination, card)
+            if simulate_job(card)["simulated_seconds"] != result["simulated_seconds"]:
+                raise RuntimeError("Card simulation diverged")
+            if studio:
+                page = Path(studio).read_text(encoding="utf8")
+                if '<script id="engine"' not in page or '/*WORKER*/' in page:
+                    raise RuntimeError("Standalone studio missing")
             root = tk.Tk()
             root.withdraw()
             app = FurDLPApp(root)
@@ -37,7 +49,53 @@ def studio_self_test(model: Path, report: Path):
                 time.sleep(0.01)
             if errors or app.job is None:
                 raise RuntimeError(str(errors))
-            data.update(passed=True, layers=len(verified.layers), resolution=[job.settings.resolution_x, job.settings.resolution_y],
+            demo_root = tk.Toplevel(root)
+            demo_root.withdraw()
+            panel = Panel(demo_root, SimpleNamespace(job=card, execute=False, fullscreen=False,
+                                                      speed=160, log=None))
+            try:
+                while not panel.photo:
+                    root.update()
+                    if time.monotonic() > deadline or panel.problem:
+                        raise RuntimeError(panel.note)
+                    time.sleep(.01)
+                panel.start()
+                while panel.worker:
+                    root.update()
+                    if time.monotonic() > deadline:
+                        panel.stop()
+                        raise TimeoutError("Panel simulation timed out")
+                    time.sleep(.01)
+                if panel.problem or panel.done != len(job.layers):
+                    raise RuntimeError(panel.note)
+            finally:
+                demo_root.destroy()
+            axes = tk.Toplevel(root)
+            axes.withdraw()
+            try:
+                axis = AxisPanel(axes)
+                axis.start()
+                deadline = time.monotonic()+30
+                while axis.seq is None and axis.worker:
+                    root.update()
+                    if time.monotonic() > deadline:
+                        axis.stop()
+                        raise TimeoutError("Z simulation handshake timed out")
+                    time.sleep(.01)
+                if not axis.worker:
+                    raise RuntimeError(axis.status)
+                axis.send("home")
+                while axis.worker:
+                    root.update()
+                    if time.monotonic() > deadline:
+                        axis.stop()
+                        raise TimeoutError("Z simulation timed out")
+                    time.sleep(.01)
+                if axis.result!="homed":
+                    raise RuntimeError(axis.status)
+            finally:
+                axes.destroy()
+            data.update(passed=True, axis_demo=axis.result, panel_layers=panel.done, card_bytes=encoded["bytes"], layers=len(verified.layers), resolution=[job.settings.resolution_x, job.settings.resolution_y],
                         gui_loaded_job=app.job.name, simulation=result)
     except Exception as exc:
         data["error"] = f"{type(exc).__name__}: {exc}"

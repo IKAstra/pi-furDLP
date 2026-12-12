@@ -1,0 +1,29 @@
+* text=auto
+*.sh text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.html text eol=lf
+*.css text eol=lf
+*.c text eol=lf
+*.txt text eol=lf
+*.cmd text eol=crlf
+*.FDP binary
+*.stl binary
+*.step text eol=lf
+*.png binary
+*.jpg binary
+*.dxf binary
+*.md text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.csv text eol=lf
+*.ps1 text eol=crlf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+*.gcode text eol=lf
+Makefile text eol=lf
+# Preserve generated shaders and CAD records. Review their generators in source.
+FurDLP-Studio.html -diff linguist-generated=true
+mechanics/reference/*.step -diff linguist-generated=true
+mechanics/reference/plates/*.dxf linguist-generated=true

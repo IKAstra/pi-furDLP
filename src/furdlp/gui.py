@@ -145,8 +145,8 @@ class FurDLPApp:
         root.configure(background=self.BG)
         root.protocol("WM_DELETE_WINDOW", self.close)
         self._style()
-        self.model_label = tk.StringVar(value="尚未选择 STL 模型")
-        self.mesh_label = tk.StringVar(value="支持已封闭、以毫米为单位的 STL 模型。")
+        self.model_label = tk.StringVar(value="尚未选择模型")
+        self.mesh_label = tk.StringVar(value="支持已封闭、以毫米为单位的 STL / OBJ 模型。")
         self.status = tk.StringVar(value="就绪 · 先选择模型，或打开已有切片任务。")
         self.job_label = tk.StringVar(value="尚未生成或打开任务")
         self.layer_label = tk.StringVar(value="切片完成后可逐层检查")
@@ -194,7 +194,7 @@ class FurDLPApp:
         header.columnconfigure(1, weight=1)
         tk.Label(header, text="FurDLP", fg="white", bg=self.INK, font=("Segoe UI", 25, "bold")).grid(row=0, column=0, rowspan=2, padx=(24, 20), pady=16)
         tk.Label(header, text="独立切片工作台", fg="#eaf5fb", bg=self.INK, font=("Microsoft YaHei UI", 13, "bold")).grid(row=0, column=1, sticky="sw", pady=(14, 0))
-        tk.Label(header, text="Windows 准备任务  →  树莓派执行打印", fg="#acbfcd", bg=self.INK, font=("Microsoft YaHei UI", 9)).grid(row=1, column=1, sticky="nw", pady=(3, 14))
+        tk.Label(header, text="模型切片  →  导出 FDP  →  树莓派 5 本机打印", fg="#acbfcd", bg=self.INK, font=("Microsoft YaHei UI", 9)).grid(row=1, column=1, sticky="nw", pady=(3, 14))
         tk.Label(header, text="本机切片 / 离线模拟", fg="#8ae0da", bg="#213e4e", padx=12, pady=7, font=("Microsoft YaHei UI", 10)).grid(row=0, column=2, rowspan=2, padx=24)
 
         body = ttk.Frame(self.root, padding=16)
@@ -211,7 +211,7 @@ class FurDLPApp:
         buttons = ttk.Frame(left, style="Card.TFrame")
         buttons.grid(row=1, column=0, sticky="ew", pady=(10, 8))
         buttons.columnconfigure((0, 1), weight=1)
-        self.model_button = ttk.Button(buttons, text="选择 STL 模型", command=self.choose_model)
+        self.model_button = ttk.Button(buttons, text="选择 STL / OBJ", command=self.choose_model)
         self.model_button.grid(row=0, column=0, sticky="ew", padx=(0, 5))
         self.open_button = ttk.Button(buttons, text="打开已有任务", command=self.choose_job)
         self.open_button.grid(row=0, column=1, sticky="ew", padx=(5, 0))
@@ -244,7 +244,7 @@ class FurDLPApp:
                     self._controls.append(control)
                 ttk.Label(page, text="尺寸与曝光为示例默认值，需按实机标定。\n模型自动居中，并将底部放在 Z = 0。", style="Muted.TLabel", wraplength=320).grid(row=8, column=0, columnspan=3, sticky="w", pady=(18, 0))
             elif group_name == "运动等待":
-                ttk.Label(page, text="运动参数用于生成打印任务。实际运动方向、\n行程与归零方式由树莓派的机器配置决定。", style="Muted.TLabel", wraplength=325).grid(row=len(fields), column=0, columnspan=3, sticky="w", pady=(16, 0))
+                ttk.Label(page, text="正 Z 为下沉方向。回零开关与液面零点之间的距离由机器单独标定。", style="Muted.TLabel", wraplength=325).grid(row=len(fields), column=0, columnspan=3, sticky="w", pady=(16, 0))
             elif group_name == "模型姿态":
                 ttk.Label(page, text="修改后点击「按参数刷新模型」检查姿态。\n旋转后自动居中，模型底部置于 Z = 0。", style="Muted.TLabel", wraplength=315).grid(row=len(fields), column=0, columnspan=3, sticky="w", pady=(16, 0))
             for widget in (page, scroll_canvas, *page.winfo_children()):
@@ -277,6 +277,8 @@ class FurDLPApp:
         ttk.Label(preview_header, text="预览与检查", style="Section.TLabel").grid(row=0, column=0, sticky="w")
         self.reveal_button = ttk.Button(preview_header, text="打开任务文件夹", command=self.reveal_job)
         self.reveal_button.grid(row=0, column=1)
+        self.card_button = ttk.Button(preview_header, text="导出 Pi 任务", style="Accent.TButton", command=self.save_card)
+        self.card_button.grid(row=0, column=2, padx=(8, 0))
         ttk.Label(right, textvariable=self.job_label, style="Muted.TLabel", wraplength=650).grid(row=1, column=0, sticky="w", pady=(5, 10))
         self.preview_tabs = ttk.Notebook(right)
         self.preview_tabs.grid(row=2, column=0, sticky="nsew")
@@ -405,7 +407,7 @@ class FurDLPApp:
         return settings
 
     def choose_model(self) -> None:
-        path = filedialog.askopenfilename(parent=self.root, title="选择封闭 STL 模型（单位：mm）", filetypes=[("STL 模型", "*.stl"), ("所有文件", "*.*")])
+        path = filedialog.askopenfilename(parent=self.root, title="选择封闭网格（毫米）", filetypes=[("STL / OBJ 模型", "*.stl *.obj"), ("所有文件", "*.*")])
         if path:
             self.load_model_path(Path(path))
 
@@ -478,6 +480,29 @@ class FurDLPApp:
 
         self._submit("load", "正在验证任务、图像和 G-code…", work, lambda job: self._set_job(job, directory))
 
+    def save_card(self) -> None:
+        if self._busy or self.job_dir is None:
+            return
+        from .card import export_card
+        directory = self.job_dir
+        try:
+            if self.job.settings != self.read_settings():
+                raise ValueError("参数已变化，请重新切片后再导出。")
+        except ValueError as exc:
+            self._show_error("请先检查参数", str(exc))
+            return
+        file = filedialog.asksaveasfilename(parent=self.root, title="导出已验证任务到 U 盘或本机",
+                                           initialfile="PRINT01.FDP", defaultextension=".FDP",
+                                           filetypes=[("FurDLP 脱机任务", "*.FDP")], confirmoverwrite=False)
+        if not file:
+            return
+        def work():
+            return export_card(directory, file, lambda i, n: self.runner.emit("progress", (i, n)),
+                               self.runner.cancel_event.is_set)
+        def done(info):
+            self.status.set(f"Pi 任务回读通过 · {info['layers']} 层 · {info['bytes'] / 1024:.1f} KiB · {file}")
+        self._submit("card", "正在压缩脱机任务并回读校验…", work, done)
+
     def start_slice(self) -> None:
         if self._busy or self.model_path is None:
             return
@@ -508,7 +533,11 @@ class FurDLPApp:
         self._selected_layer = -1
         for key, variable in self.settings_vars.items():
             variable.set(getattr(job.settings, key))
-        self.job_label.set(f"{job.name}  ·  {len(job.layers)} 层  ·  {job.settings.resolution_x} × {job.settings.resolution_y} px")
+        cfg = job.settings
+        dx, dy = cfg.build_width_mm * 1000 / cfg.resolution_x, cfg.build_depth_mm * 1000 / cfg.resolution_y
+        warning = "  ·  非方形像素，请核对光幅" if abs(dx - dy) > min(dx, dy) * .01 else ""
+        self.job_label.set(f"{job.name}  ·  {len(job.layers)} 层  ·  {cfg.resolution_x} × {cfg.resolution_y} px"
+                           f"  ·  {dx:.1f} × {dy:.1f} μm/px  ·  最深 {job.layers[-1].z_mm + cfg.lift_mm:g} mm{warning}")
         self.layer_slider.configure(to=max(1, len(job.layers)))
         self._select_layer(1)
         self.preview_tabs.select(self.layers_tab)
@@ -596,7 +625,7 @@ class FurDLPApp:
             if kind == "progress":
                 current, total = payload
                 self.progress.configure(value=current / max(total, 1) * 100)
-                action = "离线模拟" if self._busy == "simulate" else "切片"
+                action = {"simulate": "离线模拟", "card": "打包"}.get(self._busy, "切片")
                 self.status.set(f"正在{action}：{current} / {total} 层" + (" · 已请求取消，正在收尾…" if self.runner.cancel_event.is_set() else ""))
             elif kind == "event":
                 self._log_event(payload)
@@ -617,6 +646,8 @@ class FurDLPApp:
                     self.progress.configure(value=0)
                     if cancelled and operation == "slice":
                         self.status.set("切片已取消，未完成的临时文件已由切片器清理。")
+                    elif cancelled and operation == "card":
+                        self.status.set("已取消任务打包。")
                     elif cancelled and operation == "simulate":
                         self.status.set("离线模拟已取消。")
                         self.sim_label.set("模拟已取消，可以重新运行。")
@@ -643,13 +674,14 @@ class FurDLPApp:
         self.slice_button.state(["disabled"] if busy or self.model_path is None else ["!disabled"])
         self.inspect_button.state(["disabled"] if busy or self.model_path is None else ["!disabled"])
         self.sim_button.state(["disabled"] if busy or self.job is None else ["!disabled"])
+        self.card_button.state(["disabled"] if busy or self.job is None else ["!disabled"])
         self.reveal_button.state(["disabled"] if self.job_dir is None else ["!disabled"])
-        self.cancel_button.state(["!disabled"] if self._busy in ("slice", "simulate") and not self.runner.cancel_event.is_set() else ["disabled"])
+        self.cancel_button.state(["!disabled"] if self._busy in ("slice", "simulate", "card") and not self.runner.cancel_event.is_set() else ["disabled"])
         for control in (self.layer_slider, self.prev_button, self.next_button, self.layer_entry, self.go_button):
             control.state(["disabled"] if self.job is None else ["!disabled"])
 
     def cancel(self) -> None:
-        if self._busy in ("slice", "simulate"):
+        if self._busy in ("slice", "simulate", "card"):
             self.runner.cancel()
             self.status.set("已请求取消；正在等待当前操作结束并收尾…")
             self._refresh_actions()
@@ -745,7 +777,7 @@ class FurDLPApp:
                 if height * 0.24 <= y <= height * 0.76:
                     canvas.create_line(width * 0.15, y, width * 0.85, y, fill="#1c3545")
             canvas.create_text(width / 2, height / 2 - 18, text="从一个模型开始", fill="#d6e9f3", font=("Microsoft YaHei UI", 20, "bold"))
-            canvas.create_text(width / 2, height / 2 + 23, text="选择 STL  →  调整参数  →  生成切片任务", fill="#88a9bb", font=("Microsoft YaHei UI", 11))
+            canvas.create_text(width / 2, height / 2 + 23, text="选择模型  →  调整参数  →  生成切片任务", fill="#88a9bb", font=("Microsoft YaHei UI", 11))
             return
         info = self.mesh_info
         dimensions = [max(float(v), 0.001) for v in info["dimensions_mm"]]
